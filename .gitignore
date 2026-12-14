@@ -1,0 +1,8 @@
+# Nix
+result
+result-*
+
+# Local Tooling
+.direnv/
+.envrc.local
+.pre-commit-config.yaml

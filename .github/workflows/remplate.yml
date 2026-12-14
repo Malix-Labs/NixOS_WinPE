@@ -1,0 +1,18 @@
+name: "Template Sync"
+
+on:
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    if: ${{ !github.event.repository.is_template }}
+    uses: Malix-Labs/remplate/.github/workflows/sync.yml@main
+    with:
+      ref: release/malix
+    secrets: inherit # zizmor: ignore[secrets-inherit]

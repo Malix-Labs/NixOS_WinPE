@@ -7,8 +7,13 @@ It is accessible online at <https://github.com/Malix-Labs/Template#readme>
 
 1. [ ] [Create a repository from this template](https://docs.github.com/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template#creating-a-repository-from-a-template)
 2. [ ] Search "`github.com/Malix-Labs/<REPOSITORY>`" and replace all "`<REPOSITORY>`" by the Repository name
-3. [ ] Copy all [this repository GitHub Settings](https://github.com/Malix-Labs/Template#github-settings)
-4. [ ] Copy all [this repository GitHub Labels](https://github.com/Malix-Labs/Template#github-labels)
+3. [ ] Apply [GitHub settings & rulesets](https://github.com/Malix-Labs/Template-Infra) (either via Terranix + OpenTofu or `nix run github:Malix-Labs/Template-Infra -- Malix-Labs/<REPOSITORY>`)
+
+Companion repositories:
+
+- [Malix-Labs/Template-Nix](https://github.com/Malix-Labs/Template-Nix): reusable `flake-parts` formatting, linting, and devShell defaults
+- [Malix-Labs/Template-Infra](https://github.com/Malix-Labs/Template-Infra): reusable Terranix + OpenTofu modules and single-repo bootstrapper for GitHub settings and rulesets
+- [Malix-Labs/remplate](https://github.com/Malix-Labs/remplate): single-root Git template syncing CLI & reusable GitHub Workflow
 
 ## Features
 
@@ -49,26 +54,37 @@ Deployments are meant to be executed from a pipeline (preferably GitHub Workflow
 
 ### [Rulesets](https://docs.github.com/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets)
 
-[Rulesets Files Directory](/.github/Rulesets) _([download](https://download-directory.github.io/?url=https://github.com/Malix-Labs/Template/tree/main/.github/Rulesets))_
+Managed declaratively via [Malix-Labs/Template-Infra](https://github.com/Malix-Labs/Template-Infra):
 
-| Type   | Name                               | Status | Bypass                                                                                                                                                                   | Targets                                                               | Rules                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | File                                                                |
-| ------ | ---------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Branch | Archives                           | Active | <ul><li>Repository admin _(Role)_ - Always allow</li><li>Maintainer _(Role)_ - Always allow</li><li>Dependabot _(App • github)_ - Always allow</li></ul>                 | <ul><li>+ `archive/**/*`</li><li>+ `release/*/archive/**/*`</li></ul> | <ul><li>Restrict updates</li><li>Restrict deletions</li><li>Block force pushes</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | [File](</.github/Rulesets/Archives.json>)                           |
-| Branch | Issues                             | Active | <ul><li>Repository admin _(Role)_ - Always allow</li><li>Maintainer _(Role)_ - Always allow</li><li>Dependabot _(App • github)_ - Always allow</li></ul>                 | <ul><li>+ `issue/*`</li><li>+ `release/*/issue/*`</li></ul>           | <ul><li>Restrict creations</li><li>Restrict deletions</li><li>Block force pushes</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | [File](</.github/Rulesets/Issues.json>)                             |
-| Branch | Production - Constructive          | Active | <ul><li>Repository admin _(Role)_ - Always allow</li><li>Maintainer _(Role)_ - Allow for pull requests only</li><li>Dependabot _(App • github)_ - Always allow</li></ul> | <ul><li>+ Default</li><li>+ `release/*`</li></ul>                     | <ul><li>Restrict creations</li><li>Require deployments to succeed</li><li>Require signed commits</li><li>Require a pull request before merging<ul><li>Required approvals: 0</li><li>Dismiss stale pull request approvals when new commits are pushed</li><li>Require review from Code Owners</li><li>Require approval of the most recent reviewable push</li><li>Require conversation resolution before merging</li><li>Request pull request review from Copilot</li><li>Allowed merge methods<ul><li>Merge</li><li>Squash</li><li>Rebase</li></ul></li></ul></li><li>Require code scanning results<ul><li>CodeQL - High or higher - Errors</li></ul></li></ul> | [File](</.github/Rulesets/Production - Constructive.json>)          |
-| Branch | Production - Destructive           | Active | <ul><li>Repository admin _(Role)_ - Always allow</li></ul>                                                                                                               | <ul><li>+ Default</li><li>+ `release/*`</li></ul>                     | <ul><li>Restrict deletions</li><li>Block force pushes</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | [File](</.github/Rulesets/Production - Destructive.json>)           |
-| Tag    | Semantic Versioning - Constructive | Active | <ul><li>Repository admin _(Role)_</li><li>Maintainer _(Role)_</li><li>Dependabot _(App • github)_</li></ul>                                                              | <ul><li>+ `v[0-9]*`</li></ul>                                         | <ul><li>Restrict creations</li><li>Restrict updates</li><li>Require deployments to succeed</li><li>Require signatures</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | [File](</.github/Rulesets/Semantic Versioning - Constructive.json>) |
-| Tag    | Semantic Versioning - Destructive  | Active | <ul><li>Repository admin _(Role)_</li></ul>                                                                                                                              | <ul><li>+ `v[0-9]*`</li></ul>                                         | <ul><li>Restrict deletions</li><li>Block force pushes</li></ul>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | [File](</.github/Rulesets/Semantic Versioning - Destructive.json>)  |
+| Type | Name | Status | Bypass | Targets | Rules |
+| --- | --- | --- | --- | --- | --- |
+| Branch | Archives | Active | <ul><li>Repository admin _(Role)_ - Always allow</li><li>Maintainer _(Role)_ - Always allow</li><li>Dependabot _(App • github)_ - Always allow _(opt-in)_</li></ul> | <ul><li>+ `archive/**/*`</li><li>+ `release/*/archive/**/*`</li></ul> | <ul><li>Restrict updates</li><li>Restrict deletions</li><li>Block force pushes</li></ul> |
+| Branch | Issues | Active | <ul><li>Repository admin _(Role)_ - Always allow</li><li>Maintainer _(Role)_ - Always allow</li><li>Dependabot _(App • github)_ - Always allow _(opt-in)_</li></ul> | <ul><li>+ `issue/*`</li><li>+ `release/*/issue/*`</li></ul> | <ul><li>Restrict creations</li><li>Restrict deletions</li><li>Block force pushes</li></ul> |
+| Branch | Production - Constructive | Active | <ul><li>Repository admin _(Role)_ - Always allow</li><li>Maintainer _(Role)_ - Allow for pull requests only</li><li>Dependabot _(App • github)_ - Always allow _(opt-in)_</li></ul> | <ul><li>+ Default</li><li>+ `release/*`</li></ul> | <ul><li>Restrict creations</li><li>Require signed commits</li><li>Require a pull request before merging<ul><li>Required approvals: 0</li><li>Dismiss stale pull request approvals when new commits are pushed</li><li>Require review from Code Owners</li><li>Require approval of the most recent reviewable push</li><li>Require conversation resolution before merging</li></ul></li><li>Require code scanning results<ul><li>CodeQL - High or higher - Errors</li></ul></li></ul> |
+| Branch | Production - Destructive | Active | <ul><li>Repository admin _(Role)_ - Always allow</li></ul> | <ul><li>+ Default</li><li>+ `release/*`</li></ul> | <ul><li>Restrict deletions</li><li>Block force pushes</li></ul> |
+| Tag | Semantic Versioning - Constructive | Active | <ul><li>Repository admin _(Role)_</li><li>Maintainer _(Role)_</li><li>Dependabot _(App • github)_ _(opt-in)_</li></ul> | <ul><li>+ `v[0-9]*`</li></ul> | <ul><li>Restrict creations</li><li>Restrict updates</li><li>Require signatures</li></ul> |
+| Tag | Semantic Versioning - Destructive | Active | <ul><li>Repository admin _(Role)_</li></ul> | <ul><li>+ `v[0-9]*`</li></ul> | <ul><li>Restrict deletions</li><li>Block force pushes</li></ul> |
 
-### [GitHub Labels](https://docs.github.com/issues/using-labels-and-milestones-to-track-work/managing-labels)
+### [GitHub Issue Types](https://docs.github.com/issues/tracking-your-work-with-issues/using-issues/managing-issue-types-in-an-organization)
 
-| Name        | Description | Color   |
-| ----------- | ----------- | ------- |
-| Feature     |             | #00FF00 |
-| Enhancement |             | #00FFFF |
-| Fix         |             | #FF8000 |
-| Update      |             | #FFFF00 |
-| Deprecation |             | #FF0000 |
+Configured at the account/organization level:
+
+| Name | Description | Color |
+| --- | --- | --- |
+| Bug | Undesirable Behavior | Orange |
+| Feature | New Functionality | Green |
+| Update | | Yellow |
+| Enhancement | Work on Existing Functionality | Blue |
+| Deprecation | | Red |
+
+### GitHub Issue Fields
+
+Configured at the account/organization level (Public, Single Select, pinned to all issue types):
+
+| Field | Options |
+| --- | --- |
+| Effort | Extreme, Hard, Medium, Easy, Trivial |
+| Priority | Urgent, High, Medium, Low, Minor |
 
 ### [GitHub Milestones](https://docs.github.com/issues/using-labels-and-milestones-to-track-work/creating-and-editing-milestones-for-issues-and-pull-requests)
 
@@ -84,47 +100,44 @@ The best starting [GitHub project template](https://docs.github.com/issues/plann
 
 #### Sections
 
-| Name        | Emoji | Categories |
-| ----------- | ----- | ---------- |
-| Development | 🧑‍💻     | None       |
-| Usage       | ✔️     | None       |
+| Name | Emoji | Categories |
+| --- | --- | --- |
+| Development | 🧑‍💻 | None |
+| Usage | ✔️ | None |
 
 #### Categories
 
-| Name          | Emoji | Description | Format                | Section |
-| ------------- | ----- | ----------- | --------------------- | ------- |
-| Announcements | 📣     |             | Announcement          | None    |
-| General       | 💬     |             | Open-ended discussion | None    |
-| Questions     | ❔     |             | Question / Answer     | None    |
-| Poll          | 🗳️     |             | Poll                  | None    |
+| Name | Emoji | Description | Format | Section |
+| --- | --- | --- | --- | --- |
+| Announcements | 📣 | | Announcement | None |
+| General | 💬 | | Open-ended discussion | None |
+| Questions | ❔ | | Question / Answer | None |
+| Poll | 🗳️ | | Poll | None |
 
 ### [GitHub Discussion Category Form](https://docs.github.com/discussions/managing-discussions-for-your-community/creating-discussion-category-forms)
 
 ### GitHub Actions
 
-Optimized for [Trunk-Based Development](https://trunkbaseddevelopment.com/) / [GitHub Flow](https://docs.github.com/get-started/using-github/github-flow)
+- **CI (`build.yml`, `check.yml`, `hestia-gc.yml`)**: Nix build, flake checks, and cache GC via [Malix-Labs/CIX](https://github.com/Malix-Labs/CIX)
+- **Template Sync (`remplate.yml`)**: Daily upstream template sync via [Malix-Labs/remplate](https://github.com/Malix-Labs/remplate)
+
+Planned:
 
 - On issue create:
 	- [ ] [Create a branch named as the issue ID and link it to the created issue](https://docs.github.com/issues/tracking-your-work-with-issues/creating-a-branch-for-an-issue)
 		- On first commit push to this branch:
-			- [ ] Create a [draft pull request](https://docs.github.com/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/changing-the-stage-of-a-pull-request#marking-a-pull-request-as-ready-for-review) to the [parent issue](https://docs.github.com/issues/managing-your-tasks-with-tasklists/about-tasklists#about-tasklists-and-issue-hierarchy:~:text=You%20can%20create-,parent,-and%20child%20relationships) if any, else master
-- On push to master:
-	- [ ] Create a [draft release](https://docs.github.com/repositories/releasing-projects-on-github/managing-releases-in-a-repository#:~:text=release%20later%2C%20click-,Save%20draft,-.%20You%20can%20then) with a tag annoted with the latest semver tag incremented by one patch
+			- [ ] Create a [draft pull request](https://docs.github.com/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/changing-the-stage-of-a-pull-request#marking-a-pull-request-as-ready-for-review) to the [parent issue](https://docs.github.com/issues/managing-your-tasks-with-tasklists/about-tasklists#about-tasklists-and-issue-hierarchy:~:text=You%20can%20create-,parent,-and%20child%20relationships) if any, else `main`
+- On push to `main`:
+	- [ ] Create a [draft release](https://docs.github.com/repositories/releasing-projects-on-github/managing-releases-in-a-repository#:~:text=release%20later%2C%20click-,Save%20draft,-.%20You%20can%20then) with a tag annotated with the latest semver tag incremented by one patch
 
 ### GitHub Files
 
-Fully featued with GitHub files
+Fully featured with GitHub community health and configuration files (account/org-wide defaults can be hosted in a `.github` repository such as [Malix-Labs/.github](https://github.com/Malix-Labs/.github)).
 
 ### GitHub Settings
 
-GitHub Settings cannot be embeded in a [GitHub repository template](https://docs.github.com/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template) copied data, therefore, you have to [copy them manually](https://github.com/Malix-Labs/Template#github-settings)
+Managed declaratively via [Malix-Labs/Template-Infra](https://github.com/Malix-Labs/Template-Infra) (non-default settings applied on top of GitHub's defaults):
 
-#### General
-
-##### Pull Requests
-
-- Allow merge commits
-  Default commit message: Pull request title
-- Allow squash merging
-  Default commit message: Default message
-- Allow rebase merging
+- **Features**: Discussions enabled, Wiki disabled
+- **Pull Requests**: Merge commit title `PR_TITLE` with blank body, auto-merge enabled, always suggest updating PR branches, automatically delete head branches
+- **Security**: Vulnerability alerts (Dependabot alerts) enabled
