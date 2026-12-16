@@ -7,15 +7,27 @@
       url = "github:hercules-ci/flake-parts";
       inputs.nixpkgs-lib.follows = "nixpkgs";
     };
-    git-hooks = {
-      url = "github:cachix/git-hooks.nix";
-      inputs.nixpkgs.follows = "nixpkgs";
+    template-nix = {
+      url = "github:Malix-Labs/Template-Nix";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        flake-parts.follows = "flake-parts";
+      };
     };
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    systems.url = "github:nix-systems/default";
+  };
+
+  nixConfig = {
+    extra-experimental-features = [
+      "nix-command"
+      "flakes"
+      "pipe-operators"
+    ];
+    lint-url-literals = "warn";
+    log-lines = 50;
   };
 
   outputs =
@@ -23,14 +35,11 @@
       self,
       nixpkgs,
       flake-parts,
+      template-nix,
       ...
     }@inputs:
     flake-parts.lib.mkFlake { inherit inputs; } {
-      systems = import inputs.systems;
-
-      imports = [
-        inputs.git-hooks.flakeModule
-      ];
+      imports = [ template-nix.flakeModules.default ];
 
       flake = {
         # Standard NixOS modules conforming to flake-schemas
@@ -713,14 +722,6 @@
                   touch $out
                 '';
           };
-
-          pre-commit.settings.hooks = {
-            nixfmt.enable = true;
-          };
-
-          formatter = pkgs.nixfmt-tree;
-
-          devShells.default = config.pre-commit.devShell;
         };
     };
 }
