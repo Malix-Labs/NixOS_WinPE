@@ -40,6 +40,7 @@
     }@inputs:
     flake-parts.lib.mkFlake { inherit inputs; } {
       imports = [ template-nix.flakeModules.default ];
+      systems = [ "x86_64-linux" ];
 
       flake = {
         # Standard NixOS modules conforming to flake-schemas
@@ -66,7 +67,6 @@
 
       perSystem =
         {
-          config,
           system,
           ...
         }:
@@ -111,11 +111,13 @@
               (evalNixos [
                 nixosModules.default
                 {
-                  hardware.winpe.enable = true;
-                  hardware.winpe.nonInteractive = false;
-                  hardware.winpe.payloads.testPayload = {
-                    package = pkgs.writeText "mock.bat" "@exit /b 0";
-                    targetFileName = "mock.bat";
+                  hardware.winpe = {
+                    enable = true;
+                    nonInteractive = false;
+                    payloads.testPayload = {
+                      package = pkgs.writeText "mock.bat" "@exit /b 0";
+                      targetFileName = "mock.bat";
+                    };
                   };
                 }
               ]).config.hardware.winpe.autorunScript;
@@ -123,11 +125,13 @@
               (evalNixos [
                 nixosModules.default
                 {
-                  hardware.winpe.enable = true;
-                  hardware.winpe.nonInteractive = true;
-                  hardware.winpe.payloads.testPayload = {
-                    package = pkgs.writeText "mock.bat" "@exit /b 0";
-                    targetFileName = "mock.bat";
+                  hardware.winpe = {
+                    enable = true;
+                    nonInteractive = true;
+                    payloads.testPayload = {
+                      package = pkgs.writeText "mock.bat" "@exit /b 0";
+                      targetFileName = "mock.bat";
+                    };
                   };
                 }
               ]).config.hardware.winpe.autorunScript;
@@ -544,16 +548,14 @@
                       # drivers and reports a flash-device failure/no-match outcome
                       # after initializing - which is the completion signal below.
                       payloads.lenovo-bios = {
-                        package = (
-                          pkgs.callPackage ./pkgs/lenovo-legion-bios {
-                            sidecarFiles = lib.listToAttrs (
-                              map (name: {
-                                inherit name;
-                                value = "${winpeImg}/sidecar/${name}";
-                              }) winpeImg.wow64SidecarFiles
-                            );
-                          }
-                        );
+                        package = pkgs.callPackage ./pkgs/lenovo-legion-bios {
+                          sidecarFiles = lib.listToAttrs (
+                            map (name: {
+                              inherit name;
+                              value = "${winpeImg}/sidecar/${name}";
+                            }) winpeImg.wow64SidecarFiles
+                          );
+                        };
                         targetFileName = "GKCN65WW";
                         entryPoint = "H2OFFT-W.exe";
                         silentFlags = [ ];
