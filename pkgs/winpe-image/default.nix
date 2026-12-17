@@ -46,7 +46,7 @@ let
     };
   };
   esd = if builtins.isAttrs esdBase then esdBase else esdBases.${esdBase} or esdBases."modern-24h2";
-  version = esd.version;
+  inherit (esd) version;
   # ESD WinRE (the boot.wim base) is 32-bit-incapable: WinPE dropped WOW64 packaging after
   # Win10 2004 (RESEARCH-NOTES.md §0.6). The base is therefore the full-Windows image's own
   # WinRE (build-consistent kernel + user mode, native PE infra), and these assembly

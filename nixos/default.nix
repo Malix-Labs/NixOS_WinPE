@@ -327,122 +327,126 @@ in
       };
     };
 
-    systemd.tmpfiles.settings."10-winpe" = {
-      # Best-effort purge of unmanaged files in the firmware dir; note D only empties during boot-time tmpfiles runs (verified empirically 2026-09-13), so switch-time freshness of managed files is guaranteed by the winpe-stage-files service instead.
-      "${cfg.mountPoint}/firmware".${if cfg.cleanFirmwareDirectory then "D" else "d"} = {
-        mode = "0755";
-      };
-    }
-    # The image tree keeps the C+ first-copy semantics: it populates an empty ESP correctly but will not refresh an existing tree (delete the ESP contents to re-stage).
-    // (lib.optionalAttrs cfg.populateImage {
-      "${cfg.mountPoint}"."C+" = {
-        mode = "0755";
-        argument = "${cfg.imagePackage}";
-      };
-    });
+    systemd = {
+      tmpfiles.settings."10-winpe" = {
+        # Best-effort purge of unmanaged files in the firmware dir; note D only empties during boot-time tmpfiles runs (verified empirically 2026-09-13), so switch-time freshness of managed files is guaranteed by the winpe-stage-files service instead.
+        "${cfg.mountPoint}/firmware".${if cfg.cleanFirmwareDirectory then "D" else "d"} = {
+          mode = "0755";
+        };
+      }
+      # The image tree keeps the C+ first-copy semantics: it populates an empty ESP correctly but will not refresh an existing tree (delete the ESP contents to re-stage).
+      // (lib.optionalAttrs cfg.populateImage {
+        "${cfg.mountPoint}"."C+" = {
+          mode = "0755";
+          argument = "${cfg.imagePackage}";
+        };
+      });
 
-    # Why a oneshot service instead of tmpfiles: C+ does not overwrite existing destinations (verified empirically 2026-09-12) and D/e only empty during boot-time invocations (verified empirically 2026-09-13), so switch-time staging used to merge new content into stale ESP state.
-    # install and rm -rf + cp -r overwrite unconditionally, so every switch and every boot stages exactly the configured bytes.
-    systemd.services.winpe-stage-files = {
-      description = "Stage autorun.cmd and firmware payloads onto the WinPE partition";
-      wantedBy = [ "multi-user.target" ];
-      after = [ "local-fs.target" ];
-      before = [ "winpe-auto-boot.service" ];
-      path = with pkgs; [
-        coreutils
-        systemd
-      ];
-      serviceConfig = {
-        Type = "oneshot";
-        RemainAfterExit = true;
-        # Why this ExecStartPost: winpe-auto-boot is oneshot RemainAfterExit, so at
-        # BOOT time it injects the start hook into whatever boot.wim is staged, and
-        # only earlier switches see the result. Since the winpe-image deploy fix
-        # (868e3ef) every switch replaces boot.wim with pristine bytes AFTER that
-        # boot's arm run, stripping the hook again - validated 2026-09-17 16:13
-        # (round 12 pre-check: pristine 590MB boot.wim + stock recenv.ini on the
-        # partition right after a switch). Restarting winpe-auto-boot here re-runs
-        # the arm on the freshly staged file at switch time, keeping the invariant
-        # "every switch leaves boot.wim hook-injected" true for the next boot.
-        # The try-restart is forked with & so it CANNOT block this service: a
-        # blocking restart deadlocks the switch activation transaction (validated
-        # 2026-09-17 16:24: stage's ExecStartPost blocked on the arm's pending
-        # restart job 9293, arm never left Starting, `nh os switch` hung 10+ min).
-        ExecStartPost = "${pkgs.util-linux}/bin/setsid ${pkgs.bash}/bin/bash -c '${pkgs.systemd}/bin/systemctl try-restart winpe-auto-boot.service </dev/null >/dev/null 2>&1 &'";
-      };
-      script = ''
-        install -D -m 0755 ${cfg.autorunScript} ${cfg.mountPoint}/autorun.cmd
-        # Deploy the current boot.wim unconditionally: tmpfiles C+ never overwrites an
-        # existing tree, so the booted image would stay frozen at whatever version first
-        # populated the partition. A stale boot.wim reproduces the 32-bit SxS failure on
-        # real hardware (validated 2026-09-16: a 422MB setup-PE boot.wim survived a full
-        # switch that staged the 590MB WinRE-based image; the flasher then died at
-        # ERROR_SXS_CANT_GEN_ACTCTX exactly like the old base image dictates).
-        # winpe-auto-boot runs after this service and re-injects the startnet hook.
-        install -D -m 0755 ${cfg.imagePackage}/sources/boot.wim ${cfg.mountPoint}/sources/boot.wim
-        ${lib.concatStringsSep "\n" (
-          lib.mapAttrsToList (
-            _: p:
-            if p.entryPoint != "" then
-              ''
-                rm -rf '${cfg.mountPoint}/firmware/${p.targetFileName}'
-                cp -r '${p.package}' '${cfg.mountPoint}/firmware/${p.targetFileName}'
-              ''
-            else
-              ''
-                install -D -m 0755 '${p.package}' '${cfg.mountPoint}/firmware/${p.targetFileName}'
-              ''
-          ) activePayloads
-        )}
-      '';
-    };
-
-    systemd.services.winpe-auto-boot = lib.mkIf (cfg.autoBootOnUpdate && activePayloads != { }) {
-      description = "Schedule one-time UEFI BootNext into WinPE when new firmware is staged";
-      wantedBy = [ "multi-user.target" ];
-      after = [
-        "systemd-tmpfiles-setup.service"
-        "local-fs.target"
-      ];
-      path = with pkgs; [
-        coreutils
-        cfg.package
-      ];
-      serviceConfig = {
-        Type = "oneshot";
-        RemainAfterExit = true;
-      };
-      script =
-        let
-          checkPayload = p: ''
-            PKG_VERSION="${lib.getVersion p.package}"
-            TARGET_NAME="${p.targetFileName}"
-            if [ -z "$CURRENT_BIOS" ]; then
-              NEEDS_UPDATE=1
-            elif [ "$CURRENT_BIOS" != "$PKG_VERSION" ] && [[ "$TARGET_NAME" != *"$CURRENT_BIOS"* ]]; then
-              echo "Firmware payload $TARGET_NAME (version $PKG_VERSION) does not match current BIOS ($CURRENT_BIOS)."
-              NEEDS_UPDATE=1
-            fi
+      # Why a oneshot service instead of tmpfiles: C+ does not overwrite existing destinations (verified empirically 2026-09-12) and D/e only empty during boot-time invocations (verified empirically 2026-09-13), so switch-time staging used to merge new content into stale ESP state.
+      # install and rm -rf + cp -r overwrite unconditionally, so every switch and every boot stages exactly the configured bytes.
+      services = {
+        winpe-stage-files = {
+          description = "Stage autorun.cmd and firmware payloads onto the WinPE partition";
+          wantedBy = [ "multi-user.target" ];
+          after = [ "local-fs.target" ];
+          before = [ "winpe-auto-boot.service" ];
+          path = with pkgs; [
+            coreutils
+            systemd
+          ];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            # Why this ExecStartPost: winpe-auto-boot is oneshot RemainAfterExit, so at
+            # BOOT time it injects the start hook into whatever boot.wim is staged, and
+            # only earlier switches see the result. Since the winpe-image deploy fix
+            # (868e3ef) every switch replaces boot.wim with pristine bytes AFTER that
+            # boot's arm run, stripping the hook again - validated 2026-09-17 16:13
+            # (round 12 pre-check: pristine 590MB boot.wim + stock recenv.ini on the
+            # partition right after a switch). Restarting winpe-auto-boot here re-runs
+            # the arm on the freshly staged file at switch time, keeping the invariant
+            # "every switch leaves boot.wim hook-injected" true for the next boot.
+            # The try-restart is forked with & so it CANNOT block this service: a
+            # blocking restart deadlocks the switch activation transaction (validated
+            # 2026-09-17 16:24: stage's ExecStartPost blocked on the arm's pending
+            # restart job 9293, arm never left Starting, `nh os switch` hung 10+ min).
+            ExecStartPost = "${pkgs.util-linux}/bin/setsid ${pkgs.bash}/bin/bash -c '${pkgs.systemd}/bin/systemctl try-restart winpe-auto-boot.service </dev/null >/dev/null 2>&1 &'";
+          };
+          script = ''
+            install -D -m 0755 ${cfg.autorunScript} ${cfg.mountPoint}/autorun.cmd
+            # Deploy the current boot.wim unconditionally: tmpfiles C+ never overwrites an
+            # existing tree, so the booted image would stay frozen at whatever version first
+            # populated the partition. A stale boot.wim reproduces the 32-bit SxS failure on
+            # real hardware (validated 2026-09-16: a 422MB setup-PE boot.wim survived a full
+            # switch that staged the 590MB WinRE-based image; the flasher then died at
+            # ERROR_SXS_CANT_GEN_ACTCTX exactly like the old base image dictates).
+            # winpe-auto-boot runs after this service and re-injects the startnet hook.
+            install -D -m 0755 ${cfg.imagePackage}/sources/boot.wim ${cfg.mountPoint}/sources/boot.wim
+            ${lib.concatStringsSep "\n" (
+              lib.mapAttrsToList (
+                _: p:
+                if p.entryPoint != "" then
+                  ''
+                    rm -rf '${cfg.mountPoint}/firmware/${p.targetFileName}'
+                    cp -r '${p.package}' '${cfg.mountPoint}/firmware/${p.targetFileName}'
+                  ''
+                else
+                  ''
+                    install -D -m 0755 '${p.package}' '${cfg.mountPoint}/firmware/${p.targetFileName}'
+                  ''
+              ) activePayloads
+            )}
           '';
-        in
-        ''
-          CURRENT_BIOS=""
-          SYSFS_DMI="''${SYSFS_DMI_DIR:-/sys/class/dmi/id}"
-          if [ -r "$SYSFS_DMI/bios_version" ]; then
-            CURRENT_BIOS=$(cat "$SYSFS_DMI/bios_version" | tr -d '[:space:]')
-          fi
+        };
 
-          NEEDS_UPDATE=0
-          ${lib.concatStringsSep "\n" (lib.mapAttrsToList (_: checkPayload) activePayloads)}
+        winpe-auto-boot = lib.mkIf (cfg.autoBootOnUpdate && activePayloads != { }) {
+          description = "Schedule one-time UEFI BootNext into WinPE when new firmware is staged";
+          wantedBy = [ "multi-user.target" ];
+          after = [
+            "systemd-tmpfiles-setup.service"
+            "local-fs.target"
+          ];
+          path = with pkgs; [
+            coreutils
+            cfg.package
+          ];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+          };
+          script =
+            let
+              checkPayload = p: ''
+                PKG_VERSION="${lib.getVersion p.package}"
+                TARGET_NAME="${p.targetFileName}"
+                if [ -z "$CURRENT_BIOS" ]; then
+                  NEEDS_UPDATE=1
+                elif [ "$CURRENT_BIOS" != "$PKG_VERSION" ] && [[ "$TARGET_NAME" != *"$CURRENT_BIOS"* ]]; then
+                  echo "Firmware payload $TARGET_NAME (version $PKG_VERSION) does not match current BIOS ($CURRENT_BIOS)."
+                  NEEDS_UPDATE=1
+                fi
+              '';
+            in
+            ''
+              CURRENT_BIOS=""
+              SYSFS_DMI="''${SYSFS_DMI_DIR:-/sys/class/dmi/id}"
+              if [ -r "$SYSFS_DMI/bios_version" ]; then
+                CURRENT_BIOS=$(cat "$SYSFS_DMI/bios_version" | tr -d '[:space:]')
+              fi
 
-          if [ "$NEEDS_UPDATE" -eq 1 ]; then
-            echo "Scheduling WinPE boot for staged firmware..."
-            # Why winpe-flash arm: guarantees boot.wim is patched with startnet.cmd hook before setting UEFI BootNext.
-            ${lib.getExe cfg.package} arm
-          else
-            echo "All staged firmware payloads match the current BIOS ($CURRENT_BIOS). No update needed."
-          fi
-        '';
+              NEEDS_UPDATE=0
+              ${lib.concatStringsSep "\n" (lib.mapAttrsToList (_: checkPayload) activePayloads)}
+
+              if [ "$NEEDS_UPDATE" -eq 1 ]; then
+                echo "Scheduling WinPE boot for staged firmware..."
+                # Why winpe-flash arm: guarantees boot.wim is patched with startnet.cmd hook before setting UEFI BootNext.
+                ${lib.getExe cfg.package} arm
+              else
+                echo "All staged firmware payloads match the current BIOS ($CURRENT_BIOS). No update needed."
+              fi
+            '';
+        };
+      };
     };
   };
 }
