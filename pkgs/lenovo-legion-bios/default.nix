@@ -24,7 +24,7 @@
   # api-ms-win-gdi-internal-uap-l1-1-0.dll which exists neither as a file nor
   # as a resolvable schema entry in the 26100 ESD (round 22). Every export is
   # forwarded verbatim to the ESD's own x86 gdi32full.dll.
-  gcc-mingw ? pkgs.pkgsCross.mingw32.stdenv.cc,
+  gcc-mingw ? pkgs.pkgsCross.mingw-msvcrt-i686.stdenv.cc,
 }:
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "lenovo-legion-15ach6h-bios";
