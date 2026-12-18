@@ -126,11 +126,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1797294014,
-        "narHash": "sha256-qG1qmtar3ggnb1YquJNe4LHHd/l/TJGtEYQnGLxSbgY=",
+        "lastModified": 1797445273,
+        "narHash": "sha256-ulW+59xjJJmvfqVCMWN0smMBInAMS3gyaj+k7oHidyc=",
         "owner": "Malix-Labs",
         "repo": "Template-Nix",
-        "rev": "2211713323100a26bd49dd22ab2776f00c8ceebd",
+        "rev": "b9e4bef153e676055312a797355614cbff06c0d0",
         "type": "github"
       },
       "original": {
