@@ -144,12 +144,12 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     [ -s "$out/FWUpdLcl.exe" ]
     [ -s "$out/BIOS.fd" ]
     [ -s "$out/platform.ini" ]
-    file -b "$out/FWUpdLcl.exe" | grep -q "PE32"
-    sed -n '/^\[UI\]/,/^\[/p' "$out/platform.ini" | grep -q "^Silent=1"
-    sed -n '/^\[UI\]/,/^\[/p' "$out/platform.ini" | grep -q "^Confirm=0"
-    sed -n '/^\[AC_Adapter\]/,/^\[/p' "$out/platform.ini" | grep -q "^Flag=0"
-    sed -n '/^\[Platform_Check\]/,/^\[/p' "$out/platform.ini" | grep -q "^Flag=0"
-    sed -n '/^\[Log_file\]/,/^\[/p' "$out/platform.ini" | grep -q "^Flag=1"
+    file -b "$out/FWUpdLcl.exe" | grep "PE32" >/dev/null
+    sed -n '/^\[UI\]/,/^\[/p' "$out/platform.ini" | grep "^Silent=1" >/dev/null
+    sed -n '/^\[UI\]/,/^\[/p' "$out/platform.ini" | grep "^Confirm=0" >/dev/null
+    sed -n '/^\[AC_Adapter\]/,/^\[/p' "$out/platform.ini" | grep "^Flag=0" >/dev/null
+    sed -n '/^\[Platform_Check\]/,/^\[/p' "$out/platform.ini" | grep "^Flag=0" >/dev/null
+    sed -n '/^\[Log_file\]/,/^\[/p' "$out/platform.ini" | grep "^Flag=1" >/dev/null
     grep -q "^RETURN_SUCCESSFUL=0,0" "$out/platform.ini"
     # VC90 MFC private assembly layout: the directory must exist
     # next to H2OFFT-W.exe, the manifest must keep the exact requested identity (name
@@ -179,7 +179,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     # GDI UAP forwarder shim must exist, be a 32-bit DLL per binary, and forward
     # exactly the 16 symbols gdi32 imports from that api set.
     [ -s "$out/api-ms-win-gdi-internal-uap-l1-1-0.dll" ]
-    file -b "$out/api-ms-win-gdi-internal-uap-l1-1-0.dll" | grep -q "PE32"
+    file -b "$out/api-ms-win-gdi-internal-uap-l1-1-0.dll" | grep "PE32" >/dev/null
     for s in hdcCreateDCW InternalDeleteDC GetRandomRgn PtInRegion FillRgn CreateRoundRectRgn SelectObjectImpl SetPolyFillModeImpl SelectClipRgnImpl AbortDocImpl GdiSupportsFontChangeEvent DeleteColorSpace IcmReleaseCachedColorSpace IcmDeleteLocalDC DeleteEMFSpoolData SetMetaRgn; do
       grep -aqF "gdi32full.$s" "$out/api-ms-win-gdi-internal-uap-l1-1-0.dll" || { echo "ERROR: forwarder missing gdi32full.$s" >&2; exit 1; }
     done
@@ -188,7 +188,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       # byte-identical or H2OFFT-W's integrity verification rejects it. Assert the
       # embedded manifests are still present in the files that carry one.
       if [ "$(basename "$f")" = "H2OFFT-W.exe" ]; then
-        wrestool --list "$f" | grep -qE "type=24 --name" || { echo "ERROR: $f lost its manifest - toolchain bytes were modified" >&2; exit 1; }
+        wrestool --list "$f" | grep -E "type=24 --name" >/dev/null || { echo "ERROR: $f lost its manifest - toolchain bytes were modified" >&2; exit 1; }
       fi
     done
     runHook postInstallCheck
