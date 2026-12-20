@@ -32,17 +32,18 @@ Inspired by [Trunk-Based Development](https://trunkbaseddevelopment.com/) / [Git
 
 Optimized for [Continuous Deployment (CD)](https://wikipedia.org/wiki/Continuous_deployment)
 
-Using [Semantic Versioning (SemVer)](https://semver.org/) _(current: [v2](https://semver.org/spec/v2.0.0.html))_
+The default branch (`main`/`master`) must always be deployable.
 
-Each push to the default branch should be tagged with a SemVer Tag
+Using [Semantic Versioning (SemVer)](https://semver.org/) _(current: [v2](https://semver.org/spec/v2.0.0.html))_:
+
+- **Versioned projects** (CLIs, libraries, APIs, reusable actions): tag and release each SemVer bump from the default branch (automated with `cocogitto` + `git-cliff`).
+- **Unversioned projects** (websites, web apps, standalone documentation): deploy directly from the default branch without tags or releases.
 
 Non-SemVer Tags are not encouraged (at least not for long-lived purposes) but allowed
 
 ### GitHub Releases
 
-Optimized for [Continuous Deployment (CD)](https://wikipedia.org/wiki/Continuous_deployment)
-
-Each SemVer Tag pushed to the default branch is meant to be released
+For versioned projects, each SemVer Tag on the default branch is published as a GitHub Release with release notes generated from `CHANGELOG.md` via `git-cliff`.
 
 ### Deployments
 
