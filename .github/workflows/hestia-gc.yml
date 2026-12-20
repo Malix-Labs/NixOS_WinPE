@@ -1,6 +1,7 @@
 name: "Hestia Cache GC"
 
-on:
+# Callee (Malix-Labs/CIX) already sets `concurrency: { group: hestia-gc }`.
+on: # arbitre ignore=concurrency-limits
   workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: ["Build"]
     types: [completed]
@@ -8,10 +9,11 @@ on:
     - cron: "0 0 * * 1,4"
   workflow_dispatch:
 
-permissions:
-  actions: write
+permissions: {}
 
 jobs:
   gc:
+    permissions:
+      actions: write # arbitre ignore=excessive-permissions
     uses: Malix-Labs/CIX/.github/workflows/hestia-gc.yml@main
     secrets: inherit # zizmor: ignore[secrets-inherit]

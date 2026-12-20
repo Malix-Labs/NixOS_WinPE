@@ -6,7 +6,7 @@ updates:
       interval: "daily"
     open-pull-requests-limit: 255
     cooldown:
-      default-days: 1
+      default-days: 3
     commit-message:
       prefix: "update(nix)"
 
@@ -16,6 +16,6 @@ updates:
       interval: "daily"
     open-pull-requests-limit: 255
     cooldown:
-      default-days: 1
+      default-days: 3
     commit-message:
       prefix: "update(actions)"
