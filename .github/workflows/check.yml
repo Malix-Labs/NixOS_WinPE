@@ -7,6 +7,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: "${{ github.workflow }}-caller-${{ github.event.pull_request.number || github.ref }}"
+
 permissions:
   contents: read
   actions: read
