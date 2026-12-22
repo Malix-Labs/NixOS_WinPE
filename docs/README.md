@@ -36,8 +36,8 @@ The default branch (`main`/`master`) must always be deployable.
 
 Using [Semantic Versioning (SemVer)](https://semver.org/) _(current: [v2](https://semver.org/spec/v2.0.0.html))_:
 
-- **Versioned projects** (CLIs, libraries, APIs, reusable actions): tag and release each SemVer bump from the default branch (automated with `cocogitto` + `git-cliff`).
-- **Unversioned projects** (websites, web apps, standalone documentation): deploy directly from the default branch without tags or releases.
+- **Versioned projects** (CLIs, libraries, APIs, reusable actions): set `templateNix.release.enable = true;` in `flake.nix` to enable automated SemVer bumps, `CHANGELOG.md` updates, tags, and releases (via `cocogitto` + `git-cliff` + `CIX#release`).
+- **Unversioned projects** (websites, web apps, standalone documentation): keep the default (`templateNix.release.enable = false`) and deploy directly from the default branch without tags or releases.
 
 Non-SemVer Tags are not encouraged (at least not for long-lived purposes) but allowed
 
