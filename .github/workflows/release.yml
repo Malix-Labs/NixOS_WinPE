@@ -1,0 +1,19 @@
+name: "Release"
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: "release-caller"
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  release:
+    permissions:
+      contents: write
+    uses: Malix-Labs/CIX/.github/workflows/release.yml@v0.3.1
