@@ -15,5 +15,5 @@ jobs:
   gc:
     permissions:
       actions: write # arbitre ignore=excessive-permissions
-    uses: Malix-Labs/CIX/.github/workflows/hestia-gc.yml@v0.1.0
+    uses: Malix-Labs/CIX/.github/workflows/hestia-gc.yml@v0.4.0
     secrets: inherit # zizmor: ignore[secrets-inherit]
