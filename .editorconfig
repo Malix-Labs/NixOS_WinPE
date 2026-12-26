@@ -5,6 +5,10 @@ insert_final_newline = true
 trim_trailing_whitespace = true
 indent_style = tab
 
-[*.{nix,yml,yaml,cff}]
+[*.{nix,yml,yaml,cff,tf,tfvars,hcl}]
 indent_style = space
 indent_size = 2
+
+[*.{py,pyi}]
+indent_style = space
+indent_size = 4
