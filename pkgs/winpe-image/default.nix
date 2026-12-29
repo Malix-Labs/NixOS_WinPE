@@ -418,7 +418,7 @@ stdenvNoCC.mkDerivation {
     [ -s "$out/EFI/Microsoft/boot/fonts/wgl4_boot.ttf" ]
 
     # Regression tripwire: bootmgr's ramdisk loader fails LZMS WIMs with 0xc00000bb; bootable boot.wim must stay LZX.
-    wimlib-imagex info "$out/sources/boot.wim" | grep -q "Compression:.*LZX"
+    wimlib-imagex info "$out/sources/boot.wim" | grep "Compression:.*LZX" >/dev/null
 
     # The boot.wim must be the WinRE-based image with the WOW64 grafts intact: without them
     # 32-bit flashers (FWUpdLcl.exe) die at process creation (RESEARCH-NOTES.md §0.6).
