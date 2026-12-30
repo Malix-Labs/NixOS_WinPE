@@ -3,3 +3,5 @@ result-bin
 .debug/
 .direnv/
 .pre-commit-config.yaml
+result-*
+.envrc.local
