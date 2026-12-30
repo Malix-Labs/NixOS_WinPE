@@ -1,0 +1,2 @@
+# Dependabot updates flake.lock per repository
+exclude = ["flake.lock"]

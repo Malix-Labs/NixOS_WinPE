@@ -45,6 +45,11 @@ Non-SemVer Tags are not encouraged (at least not for long-lived purposes) but al
 
 For versioned projects, each SemVer Tag on the default branch is published as a GitHub Release with release notes generated from `CHANGELOG.md` via `git-cliff`.
 
+Because GitHub suppresses downstream `push` workflows for tags pushed with `GITHUB_TOKEN`, repos that trigger deployments or publishes on `v*` tags have two options with `CIX/.github/workflows/release.yml`:
+
+- **Option A (GitHub App token, recommended):** pass `with.environment` (containing `APP_ID`, `CLIENT_ID`, `USER_ID` variables and `PRIVATE_KEY` secret) and `secrets: inherit` so tag pushes fire `on: push: tags: ['v*']` workflows natively.
+- **Option B (no GitHub App):** chain downstream `workflow_call` jobs off `release.yml`'s `released` and `tag` outputs (`needs: release`, `if: needs.release.outputs.released == 'true'`).
+
 ### Deployments
 
 Optimized for [Continuous Deployment (CD)](https://wikipedia.org/wiki/Continuous_deployment)
