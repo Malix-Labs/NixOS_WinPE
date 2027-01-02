@@ -14,4 +14,5 @@ jobs:
       pull-requests: write
     if: ${{ !github.event.repository.is_template }}
     uses: Malix-Labs/remplate/.github/workflows/sync.yml@v0.4.0
-    secrets: inherit # zizmor: ignore[secrets-inherit]
+    secrets:
+      REMPLATE_TOKEN: ${{ secrets.REMPLATE_TOKEN }}
